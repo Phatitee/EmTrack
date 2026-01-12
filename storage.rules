@@ -1,0 +1,31 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Helper function
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isImageFile() {
+      return request.resource.contentType.matches('image/.*');
+    }
+    
+    function isUnder5MB() {
+      return request.resource.size < 5 * 1024 * 1024;
+    }
+    
+    // Attendance images
+    match /attendance/{userId}/{imageId} {
+      // Users can upload to their own folder
+      allow write: if isAuthenticated() && 
+                      request.auth.uid == userId &&
+                      isImageFile() &&
+                      isUnder5MB();
+      
+      // Anyone authenticated can read
+      allow read: if isAuthenticated();
+    }
+  }
+}

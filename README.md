@@ -1,36 +1,83 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 📍 EmTrack - Mobile Attendance System
 
-## Getting Started
+**EmTrack** คือเว็บแอปพลิเคชันสำหรับลงเวลาเข้า-ออกงาน (Attendance System) ที่ออกแบบมาเพื่อใช้งานบนมือถือ (Mobile First) โดยเฉพาะ รองรับการตรวจสอบพิกัด GPS (Geofencing) และการยืนยันตัวตนด้วยรูปถ่าย
 
-First, run the development server:
+![EmTrack Cover](https://via.placeholder.com/1200x600/0088FF/ffffff?text=EmTrack+Mobile+Attendance+System)
+*(สามารถเปลี่ยนรูป Cover ของคุณเองได้ภายหลัง)*
 
+## ✨ ฟีเจอร์หลัก (Key Features)
+
+- **📍 GPS Geofencing:** ตรวจสอบตำแหน่งผู้ใช้งานว่าอยู่ในพื้นที่ที่กำหนด (เช่น ออฟฟิศ) หรือไม่
+- **� Photo Verification:** บังคับถ่ายรูปยืนยันตัวตนขณะลงเวลา
+- **🕒 Real-time Attendance:** ลงเวลาเข้า-ออกงานได้ 4 ช่วงเวลา (เข้างานเช้า, พักเที่ยง, เข้างานบ่าย, เลิกงาน)
+- **� History & Logs:** ดูประวัติการลงเวลาย้อนหลัง พร้อมรูปถ่ายและแผนที่ระบุตำแหน่ง
+- **🌍 Reverse Geocoding:** แสดงชื่อสถานที่จริง (ถนน, แขวง, เขต) จากพิกัด GPS อัตโนมัติ
+- **📱 PWA Support:** ติดตั้งลงบนหน้าจอมือถือได้เหมือนแอปพลิเคชัน (Progressive Web App)
+
+## 🛠️ เทคโนโลยีที่ใช้ (Tech Stack)
+
+- **Frontend:** [Next.js 14](https://nextjs.org/) (App Router), React, TypeScript
+- **Styling:** CSS Modules, Lucide React (Icons)
+- **Authentication:** Firebase Authentication
+- **Database:** Firebase Firestore
+- **Image Storage:** Cloudinary (เพื่อความรวดเร็วและประหยัดค่าใช้จ่าย)
+- **Maps API:** OpenStreetMap (Nominatim)
+
+## 🚀 วิธีการติดตั้งและใช้งาน (Getting Started)
+
+### 1. Clone Project
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/Phatitee/EmTrack.git
+cd emtrack-app
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. ติดตั้ง Dependencies
+```bash
+npm install
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 3. ตั้งค่า Environment Variables
+สร้างไฟล์ `.env.local` ใน root directory และใส่ค่าที่จำเป็น (ดูตัวอย่างจาก `.env.example`):
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```env
+# Firebase Configuration
+NEXT_PUBLIC_FIREBASE_API_KEY=your_api_key
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your_project.appspot.com
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
+NEXT_PUBLIC_FIREBASE_APP_ID=your_app_id
 
-## Learn More
+# Office Location (พิกัดและรัศมีที่อนุญาต)
+NEXT_PUBLIC_OFFICE_LAT=13.xxxxxx
+NEXT_PUBLIC_OFFICE_LNG=100.xxxxxx
+NEXT_PUBLIC_OFFICE_RADIUS=500
 
-To learn more about Next.js, take a look at the following resources:
+# Cloudinary (สำหรับเก็บรูปถ่าย)
+NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=your_cloud_name
+NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=your_unsigned_preset
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 4. รันโปรเจกต์ (Development Mode)
+```bash
+npm run dev
+```
+เปิด [http://localhost:3000](http://localhost:3000) เพื่อเริ่มใช้งาน
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 📱 วิธีการ Deploy (Vercel)
 
-## Deploy on Vercel
+โปรเจกต์นี้ปรับแต่งมาให้ Deploy บน [Vercel](https://vercel.com) ได้ง่ายที่สุด:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Push code ขึ้น GitHub Repository
+2. ไปที่ Vercel Dashboard -> Add New Project
+3. เลือก Repository ที่เพิ่งสร้าง
+4. ใส่ Environment Variables ในหน้า Settings ของ Vercel
+5. กด **Deploy** 🚀
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 🔒 Security Note
+
+- **Cloudinary Preset:** ควรตั้งค่าเป็น "Unsigned" และจำกัดสิทธิ์เฉพาะการ Upload รูปภาพ
+- **Firebase Security Rules:** ควรตั้งค่า Firestore Rules ให้อ่าน/เขียนได้เฉพาะ Owner ของข้อมูลเท่านั้น
+
+---
+Developed by **Phatitee**
