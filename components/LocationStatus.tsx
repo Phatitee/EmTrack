@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { getCurrentPosition, calculateDistance, formatDistance, isWithinRadius, getLocationName } from '@/lib/geolocation';
-import { OFFICE_LOCATION, ALLOWED_RADIUS } from '@/lib/constants';
 import { MapPin, RefreshCw, CheckCircle2, XCircle, Navigation, MapPinned, LocateFixed } from 'lucide-react';
 import styles from './LocationStatus.module.css';
+import { useSettings } from '@/contexts/SettingsContext';
 
 export function LocationStatus() {
+    const { officeLocation, allowedRadius } = useSettings();
     const [distance, setDistance] = useState<number | null>(null);
     const [locationName, setLocationName] = useState<string>('');
     const [loading, setLoading] = useState(true);
@@ -25,12 +26,12 @@ export function LocationStatus() {
             const dist = calculateDistance(
                 position.lat,
                 position.lng,
-                OFFICE_LOCATION.lat,
-                OFFICE_LOCATION.lng
+                officeLocation.lat,
+                officeLocation.lng
             );
 
             setDistance(dist);
-            setInRange(dist <= ALLOWED_RADIUS);
+            setInRange(dist <= allowedRadius);
 
             // Get location name
             const name = await getLocationName(position.lat, position.lng);
@@ -46,11 +47,11 @@ export function LocationStatus() {
 
     useEffect(() => {
         checkLocation();
-    }, []);
+    }, [officeLocation, allowedRadius]); // Re-check when settings change
 
     const getDistancePercentage = () => {
         if (distance === null) return 0;
-        return Math.min((distance / ALLOWED_RADIUS) * 100, 100);
+        return Math.min((distance / allowedRadius) * 100, 100);
     };
 
     return (
@@ -116,7 +117,7 @@ export function LocationStatus() {
                     <p className={`${styles.hint} ${inRange ? styles.hintSuccess : styles.hintError}`}>
                         {inRange
                             ? '✓ คุณสามารถลงเวลาได้'
-                            : `⚠ คุณต้องเข้าใกล้สำนักงานอีก ${Math.round(distance - ALLOWED_RADIUS)}m`}
+                            : `⚠ คุณต้องเข้าใกล้สำนักงานอีก ${Math.round(distance - allowedRadius)}m`}
                     </p>
                 </div>
             ) : (

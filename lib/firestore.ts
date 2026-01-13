@@ -88,6 +88,34 @@ export async function getAttendanceByDate(
 }
 
 /**
+ * Get ALL attendance records for a specific date (Admin only)
+ */
+export async function getAllAttendanceByDate(date: string): Promise<AttendanceRecord[]> {
+    try {
+        const q = query(
+            collection(db, 'attendance'),
+            where('date', '==', date)
+        );
+
+        const querySnapshot = await getDocs(q);
+        const records: AttendanceRecord[] = [];
+
+        querySnapshot.forEach((doc) => {
+            records.push({
+                id: doc.id,
+                ...doc.data(),
+            } as AttendanceRecord);
+        });
+
+        // Sort by timestamp desc (newest first)
+        return records.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+    } catch (error) {
+        console.error('Error getting all attendance:', error);
+        throw new Error('ไม่สามารถดึงรายงานประจำวันได้');
+    }
+}
+
+/**
  * Get user attendance history (all records)
  */
 export async function getUserHistory(userId: string): Promise<AttendanceRecord[]> {
@@ -123,8 +151,8 @@ export async function getUserHistory(userId: string): Promise<AttendanceRecord[]
 
                 // Sort client-side
                 return records.sort((a, b) => {
-                    const timeA = a.timestamp?.seconds || 0;
-                    const timeB = b.timestamp?.seconds || 0;
+                    const timeA = typeof a.timestamp === 'number' ? a.timestamp : (a.timestamp as any)?.seconds || 0;
+                    const timeB = typeof b.timestamp === 'number' ? b.timestamp : (b.timestamp as any)?.seconds || 0;
                     return timeB - timeA;
                 });
             }
@@ -168,6 +196,50 @@ export function getCurrentDate(): string {
     return `${year}-${month}-${day}`;
 }
 
+/**
+ * Get all attendance records for a specific month (Admin only)
+ * @param yearMonth - Format: "YYYY-MM" (e.g., "2026-01")
+ */
+export async function getAllAttendanceByMonth(yearMonth: string): Promise<AttendanceRecord[]> {
+    try {
+        const [year, month] = yearMonth.split('-');
+        const startDate = `${year}-${month}-01`;
+        const lastDay = new Date(parseInt(year), parseInt(month), 0).getDate();
+        const endDate = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
+
+        // Simplified query - no orderBy to avoid composite index requirement
+        const q = query(
+            collection(db, 'attendance'),
+            where('date', '>=', startDate),
+            where('date', '<=', endDate)
+        );
+
+        const snapshot = await getDocs(q);
+        const records: AttendanceRecord[] = [];
+
+        snapshot.forEach((doc) => {
+            records.push({
+                id: doc.id,
+                ...doc.data(),
+            } as AttendanceRecord);
+        });
+
+        // Sort in memory instead
+        return records.sort((a, b) => {
+            // Sort by date desc, then timestamp desc
+            if (a.date !== b.date) {
+                return b.date.localeCompare(a.date);
+            }
+            const timeA = typeof a.timestamp === 'number' ? a.timestamp : (a.timestamp as any)?.seconds || 0;
+            const timeB = typeof b.timestamp === 'number' ? b.timestamp : (b.timestamp as any)?.seconds || 0;
+            return timeB - timeA;
+        });
+    } catch (error) {
+        console.error('Error getting monthly attendance:', error);
+        throw new Error('ไม่สามารถดึงข้อมูลรายเดือนได้');
+    }
+}
+
 // --- User Profile Functions ---
 
 export const getUserProfile = async (uid: string): Promise<UserProfile | null> => {
@@ -189,6 +261,15 @@ export const createUserProfile = async (user: UserProfile) => {
         await setDoc(doc(db, 'users', user.uid), user, { merge: true });
     } catch (error) {
         console.error('Error creating user profile:', error);
+        throw error;
+    }
+};
+
+export const updateUserProfile = async (uid: string, data: Partial<UserProfile>) => {
+    try {
+        await setDoc(doc(db, 'users', uid), data, { merge: true });
+    } catch (error) {
+        console.error('Error updating user profile:', error);
         throw error;
     }
 };

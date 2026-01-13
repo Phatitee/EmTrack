@@ -15,6 +15,7 @@ import { serverTimestamp } from 'firebase/firestore';
 export function useAuth() {
     const [user, setUser] = useState<User | null>(null);
     const [role, setRole] = useState<'admin' | 'user' | null>(null);
+    const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -39,9 +40,11 @@ export function useAuth() {
                 }
 
                 setRole(profile.role);
+                setUserProfile(profile);
             } else {
                 setUser(null);
                 setRole(null);
+                setUserProfile(null);
             }
             setLoading(false);
         });
@@ -80,12 +83,23 @@ export function useAuth() {
         }
     };
 
+    const refetchProfile = async () => {
+        if (!user) return;
+        const profile = await getUserProfile(user.uid);
+        if (profile) {
+            setUserProfile(profile);
+            setRole(profile.role);
+        }
+    };
+
     return {
         user,
         role,
+        userProfile,
         loading,
         signIn,
         signUp,
         signOut,
+        refetchProfile,
     };
 }

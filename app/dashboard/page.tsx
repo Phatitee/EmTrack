@@ -17,7 +17,7 @@ import { useSettings } from '@/contexts/SettingsContext';
 import styles from './dashboard.module.css';
 
 export default function DashboardPage() {
-    const { user, role, signOut } = useAuth();
+    const { user, role, userProfile, signOut, refetchProfile } = useAuth(); // Add refetchProfile
     const router = useRouter();
     const { officeLocation, allowedRadius } = useSettings();
 
@@ -28,7 +28,36 @@ export default function DashboardPage() {
     const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
     const [currentLocation, setCurrentLocation] = useState<{ lat: number; lng: number } | null>(null);
 
+    // Profile Edit State
+    const [showSettingsModal, setShowSettingsModal] = useState(false);
+    const [newName, setNewName] = useState('');
+
+    useEffect(() => {
+        if (userProfile?.displayName) {
+            setNewName(userProfile.displayName);
+        }
+    }, [userProfile]);
+
+    const handleUpdateName = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!user || !newName.trim()) return;
+        try {
+            await import('@/lib/firestore').then(mod => mod.updateUserProfile(user.uid, { displayName: newName }));
+            setShowSettingsModal(false);
+
+            // Refetch profile to update UI immediately
+            if (refetchProfile) {
+                await refetchProfile();
+            }
+
+            setToast({ message: 'อัปเดตชื่อเรียบร้อย', type: 'success' });
+        } catch (error) {
+            setToast({ message: 'ไม่สามารถเปลี่ยนชื่อได้', type: 'error' });
+        }
+    };
+
     // Load attendance data
+    // ... (rest of loadAttendance same as before) ...
     const loadAttendance = async () => {
         if (!user) return;
 
@@ -59,6 +88,7 @@ export default function DashboardPage() {
         loadAttendance();
     }, [user]);
 
+    // ... (rest of handleSignOut same as before) ...
     const handleSignOut = async () => {
         try {
             await signOut();
@@ -68,6 +98,7 @@ export default function DashboardPage() {
         }
     };
 
+    // ... (rest of handleCheckIn same as before) ...
     const handleCheckIn = async (period: TimePeriod) => {
         if (!user) return;
 
@@ -123,8 +154,11 @@ export default function DashboardPage() {
                 officeLocation.lng
             );
 
+            // Use DISPLAY NAME from profile (database) if available
+            const userNameToSave = userProfile?.displayName || user.email || 'Unknown';
+
             await saveAttendance(user.uid, {
-                userName: user.email || user.displayName || 'Unknown',
+                userName: userNameToSave,
                 date: getCurrentDate(),
                 timePeriod: selectedPeriod,
                 location: currentLocation,
@@ -155,6 +189,9 @@ export default function DashboardPage() {
         day: 'numeric',
     });
 
+    // Icons
+    const { UserCog, Shield } = require('lucide-react');
+
     return (
         <AuthGuard>
             <div className={styles.container}>
@@ -170,7 +207,7 @@ export default function DashboardPage() {
                                 <h1 className={styles.title}>EmTrack</h1>
                                 <p className={styles.subtitle}>
                                     <User size={16} className={styles.userIcon} />
-                                    {user?.email}
+                                    {userProfile?.displayName || user?.email}
                                 </p>
                                 <p className={styles.dateDisplay}>
                                     <Calendar size={14} className={styles.dateIcon} />
@@ -183,12 +220,26 @@ export default function DashboardPage() {
                                 <button
                                     onClick={() => router.push('/admin')}
                                     className="btn btn-secondary"
-                                    title="ตั้งค่าระบบ (Admin)"
-                                    style={{ color: 'var(--primary)', borderColor: 'var(--primary)' }}
+                                    title="เข้าสู่ Admin Mode"
+                                    style={{
+                                        color: '#ef4444',
+                                        borderColor: '#ef4444',
+                                        backgroundColor: '#fee2e2'
+                                    }}
                                 >
-                                    <Settings size={20} />
+                                    <Shield size={20} />
+                                    <span className={styles.btnTextMobile}>Admin</span>
                                 </button>
                             )}
+
+                            <button
+                                onClick={() => setShowSettingsModal(true)}
+                                className="btn btn-secondary"
+                                title="ตั้งค่าผู้ใช้งาน (เปลี่ยนชื่อ)"
+                            >
+                                <UserCog size={20} />
+                            </button>
+
                             <button
                                 onClick={() => router.push('/history')}
                                 className="btn btn-secondary"
@@ -226,6 +277,45 @@ export default function DashboardPage() {
                         </div>
                     )}
                 </div>
+
+                {/* Settings Modal */}
+                {showSettingsModal && (
+                    <div className={styles.modalOverlay} onClick={() => setShowSettingsModal(false)}>
+                        <div className={styles.modalContent} onClick={e => e.stopPropagation()}>
+                            <h3 className={styles.modalTitle}>ตั้งค่าผู้ใช้งาน</h3>
+                            <form onSubmit={handleUpdateName}>
+                                <div style={{ marginBottom: '1rem' }}>
+                                    <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.9rem', color: '#666' }}>
+                                        ชื่อที่ใช้แสดง (Display Name)
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={newName}
+                                        onChange={(e) => setNewName(e.target.value)}
+                                        className={styles.modalInput}
+                                        placeholder="ระบุชื่อ-นามสกุล ของคุณ"
+                                        autoFocus
+                                    />
+                                </div>
+                                <div className={styles.modalActions}>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowSettingsModal(false)}
+                                        className="btn btn-secondary"
+                                    >
+                                        ยกเลิก
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        className="btn btn-primary"
+                                    >
+                                        บันทึก
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                )}
 
                 {showCamera && user && (
                     <CameraCapture

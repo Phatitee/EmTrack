@@ -58,6 +58,13 @@
     color: var(--primary);
 }
 
+.navItemActive {
+    background-color: #dbeafe !important;
+    color: var(--primary) !important;
+    border-left: 3px solid var(--primary);
+    font-weight: 600;
+}
+
 .sidebarFooter {
     padding: 1rem;
     border-top: 1px solid #e2e8f0;

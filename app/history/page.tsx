@@ -83,8 +83,12 @@ export default function HistoryPage() {
         });
     };
 
-    const formatTime = (ts: number) => {
-        return new Date(ts).toLocaleTimeString('th-TH', {
+    const formatTime = (ts: any) => {
+        if (!ts) return '-';
+        // Handle Firestore Timestamp
+        const date = typeof ts === 'number' ? new Date(ts) : new Date(ts.seconds * 1000);
+
+        return date.toLocaleTimeString('th-TH', {
             hour: '2-digit',
             minute: '2-digit',
         });
