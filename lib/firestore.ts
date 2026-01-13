@@ -41,7 +41,7 @@ export interface SystemConfig {
  */
 export async function saveAttendance(
     userId: string,
-    record: Omit<AttendanceRecord, 'id' | 'userId'>
+    record: Omit<AttendanceRecord, 'id' | 'userId' | 'timestamp'>
 ): Promise<string> {
     try {
         const docRef = await addDoc(collection(db, 'attendance'), {
