@@ -8,16 +8,19 @@ import { LocationStatus } from '@/components/LocationStatus';
 import { CheckInCard } from '@/components/CheckInCard';
 import { CameraCapture } from '@/components/CameraCapture';
 import { Toast, ToastType } from '@/components/Toast';
-import { Clock, User, LogOut, History, Calendar } from 'lucide-react';
+import { Clock, User, LogOut, History, Calendar, Settings } from 'lucide-react';
 import { getCurrentPosition, calculateDistance, isWithinRadius } from '@/lib/geolocation';
 import { getAttendanceByDate, getCurrentDate, saveAttendance } from '@/lib/firestore';
 import { TimePeriod, CheckInStatus } from '@/types/attendance';
-import { TIME_PERIODS, OFFICE_LOCATION, ALLOWED_RADIUS } from '@/lib/constants';
+import { TIME_PERIODS } from '@/lib/constants';
+import { useSettings } from '@/contexts/SettingsContext';
 import styles from './dashboard.module.css';
 
 export default function DashboardPage() {
-    const { user, signOut } = useAuth();
+    const { user, role, signOut } = useAuth();
     const router = useRouter();
+    const { officeLocation, allowedRadius } = useSettings();
+
     const [checkInStatuses, setCheckInStatuses] = useState<CheckInStatus[]>([]);
     const [loading, setLoading] = useState(true);
     const [showCamera, setShowCamera] = useState(false);
@@ -69,16 +72,24 @@ export default function DashboardPage() {
         if (!user) return;
 
         try {
-            // Check location
+            // Check location using Dynamic Settings
             const position = await getCurrentPosition();
-            const distance = calculateDistance(
+            const inRange = isWithinRadius(
                 position.lat,
                 position.lng,
-                OFFICE_LOCATION.lat,
-                OFFICE_LOCATION.lng
+                officeLocation.lat,
+                officeLocation.lng,
+                allowedRadius
             );
 
-            if (distance > ALLOWED_RADIUS) {
+            if (!inRange) {
+                const distance = calculateDistance(
+                    position.lat,
+                    position.lng,
+                    officeLocation.lat,
+                    officeLocation.lng
+                );
+
                 setToast({
                     message: `คุณอยู่นอกพื้นที่ (${Math.round(distance)} เมตร)`,
                     type: 'error',
@@ -108,16 +119,14 @@ export default function DashboardPage() {
             const distance = calculateDistance(
                 currentLocation.lat,
                 currentLocation.lng,
-                OFFICE_LOCATION.lat,
-                OFFICE_LOCATION.lng
+                officeLocation.lat,
+                officeLocation.lng
             );
 
-            await saveAttendance({
-                userId: user.uid,
+            await saveAttendance(user.uid, {
                 userName: user.email || user.displayName || 'Unknown',
                 date: getCurrentDate(),
                 timePeriod: selectedPeriod,
-                timestamp: Date.now(),
                 location: currentLocation,
                 distanceFromOffice: distance,
                 imageUrl,
@@ -170,6 +179,16 @@ export default function DashboardPage() {
                             </div>
                         </div>
                         <div style={{ display: 'flex', gap: '0.5rem' }}>
+                            {role === 'admin' && (
+                                <button
+                                    onClick={() => router.push('/admin')}
+                                    className="btn btn-secondary"
+                                    title="ตั้งค่าระบบ (Admin)"
+                                    style={{ color: 'var(--primary)', borderColor: 'var(--primary)' }}
+                                >
+                                    <Settings size={20} />
+                                </button>
+                            )}
                             <button
                                 onClick={() => router.push('/history')}
                                 className="btn btn-secondary"

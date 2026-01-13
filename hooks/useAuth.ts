@@ -9,14 +9,40 @@ import {
     createUserWithEmailAndPassword
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
+import { getUserProfile, createUserProfile, UserProfile } from '@/lib/firestore';
+import { serverTimestamp } from 'firebase/firestore';
 
 export function useAuth() {
     const [user, setUser] = useState<User | null>(null);
+    const [role, setRole] = useState<'admin' | 'user' | null>(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (user) => {
-            setUser(user);
+        const unsubscribe = onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                setUser(user);
+                // Fetch user profile to get role
+                let profile = await getUserProfile(user.uid);
+
+                if (!profile) {
+                    // Create default profile if not exists
+                    const newProfile: UserProfile = {
+                        uid: user.uid,
+                        email: user.email || '',
+                        role: 'user', // Default role
+                        createdAt: serverTimestamp(),
+                        displayName: user.displayName || '',
+                        photoURL: user.photoURL || ''
+                    };
+                    await createUserProfile(newProfile);
+                    profile = newProfile;
+                }
+
+                setRole(profile.role);
+            } else {
+                setUser(null);
+                setRole(null);
+            }
             setLoading(false);
         });
 
@@ -46,6 +72,8 @@ export function useAuth() {
     const signOut = async () => {
         try {
             await firebaseSignOut(auth);
+            setUser(null);
+            setRole(null);
         } catch (error) {
             console.error('Sign out error:', error);
             throw error;
@@ -54,6 +82,7 @@ export function useAuth() {
 
     return {
         user,
+        role,
         loading,
         signIn,
         signUp,
